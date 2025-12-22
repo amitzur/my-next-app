@@ -2,23 +2,43 @@ import { NextRequest } from "next/server";
 import {
   CopilotRuntime,
   AnthropicAdapter,
+  OpenAIAdapter,
   copilotRuntimeNextJSAppRouterEndpoint,
 } from "@copilotkit/runtime";
 import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 
-// Initialize Anthropic client
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-});
+// Get the LLM provider from environment variable (defaults to 'anthropic')
+const llmProvider = process.env.LLM_PROVIDER || "anthropic";
 
-// Create the Anthropic adapter
-const serviceAdapter = new AnthropicAdapter({
-  anthropic: anthropic as any,
+// Initialize service adapter based on provider
+let serviceAdapter;
+
+if (llmProvider === "openai") {
+  // Initialize OpenAI client
+  const openai = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+  });
+
+  // Create the OpenAI adapter
+  serviceAdapter = new OpenAIAdapter({
+    openai: openai as any,
+    model: "gpt-4o", // or "gpt-4", "gpt-3.5-turbo"
+  });
+} else {
+  // Initialize Anthropic client (default)
+  const anthropic = new Anthropic({
+    apiKey: process.env.ANTHROPIC_API_KEY,
+  });
+
+  // Create the Anthropic adapter
+  serviceAdapter = new AnthropicAdapter({
+    anthropic: anthropic as any,
   // model: "claude-sonnet-4-5",
-  // model: "claude-haiku-4-5-20251015",
+  model: "claude-haiku-4-5",
   // model: "claude-opus-4-1",
-  model: "gpt-5.1",
-});
+  });
+}
 
 // Create the runtime
 const runtime = new CopilotRuntime();
