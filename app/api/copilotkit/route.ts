@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import {
   CopilotRuntime,
   AnthropicAdapter,
@@ -7,6 +7,7 @@ import {
 } from "@copilotkit/runtime";
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
+import { auth } from "@/auth";
 
 // Get the LLM provider from environment variable (defaults to 'anthropic')
 const llmProvider = process.env.LLM_PROVIDER || "anthropic";
@@ -43,8 +44,13 @@ if (llmProvider === "openai") {
 // Create the runtime
 const runtime = new CopilotRuntime();
 
-// Export the POST handler for Next.js App Router
-export const POST = async (req: NextRequest) => {
+// Export the POST handler for Next.js App Router with auth check
+export const POST = auth(async (req) => {
+  // Check if user is authenticated
+  if (!req.auth) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { handleRequest } = copilotRuntimeNextJSAppRouterEndpoint({
     runtime,
     serviceAdapter,
@@ -52,4 +58,4 @@ export const POST = async (req: NextRequest) => {
   });
 
   return handleRequest(req);
-};
+});
